@@ -1,0 +1,69 @@
+{
+  "metadata": {
+    "id": "deploy-huggingface-model",
+    "name": "Deploy Hugging Face Model",
+    "description": "One-click deployment of a Hugging Face model for inference",
+    "type": "inference",
+    "category": "one-click",
+    "tags": ["inference", "huggingface", "one-click", "beginner"],
+    "version": "1.0.0"
+  },
+  "parameters": [
+    {
+      "name": "model_id",
+      "type": "string",
+      "description": "Hugging Face model ID (e.g., meta-llama/Llama-3-8B-Instruct)",
+      "required": true,
+      "ui_label": "Model ID",
+      "ui_hint": "Enter the Hugging Face model identifier",
+      "ui_group": "Model Configuration"
+    },
+    {
+      "name": "hf_token",
+      "type": "string",
+      "description": "Hugging Face access token",
+      "required": true,
+      "sensitive": true,
+      "ui_label": "Hugging Face Token",
+      "ui_hint": "Your Hugging Face access token",
+      "ui_group": "Authentication"
+    },
+    {
+      "name": "instance_type",
+      "type": "string",
+      "description": "EC2 instance type for inference",
+      "default": "g5.xlarge",
+      "ui_label": "Instance Type",
+      "ui_hint": "GPU instance type (g5.xlarge, g5.2xlarge, etc.)",
+      "ui_group": "Resources"
+    },
+    {
+      "name": "framework",
+      "type": "string",
+      "description": "Inference framework",
+      "default": "vllm",
+      "validation": {
+        "enum": ["vllm", "ray-serve", "triton"]
+      },
+      "ui_label": "Framework",
+      "ui_hint": "Select inference framework",
+      "ui_group": "Model Configuration"
+    }
+  ],
+  "dependencies": [
+    {
+      "blueprint_id": "base",
+      "required": true,
+      "description": "Base EKS cluster is required"
+    }
+  ],
+  "terraform_path": "../ai-on-eks/infra/base/terraform",
+  "one_click_template": true,
+  "beginner_friendly": true,
+  "smart_defaults": {
+    "enable_kuberay_operator": true,
+    "enable_aws_load_balancer_controller": true,
+    "enable_ingress_nginx": true
+  }
+}
+

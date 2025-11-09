@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIonEKS Configuration Platform</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="nav-container">
+                <h1 class="logo">AIonEKS Platform</h1>
+                <div class="nav-links">
+                    <a href="#" onclick="showPage('dashboard'); return false;" id="nav-dashboard" style="display:none;">Dashboard</a>
+                    <a href="#" onclick="showPage('deploy'); return false;" id="nav-deploy" style="display:none;">Deploy</a>
+                    <a href="#" onclick="showPage('clusters'); return false;" id="nav-clusters" style="display:none;">Clusters</a>
+                    <span class="cluster-name" id="cluster-name-header"></span>
+                    <span id="user-info" class="user-info"></span>
+                    <button id="logout-btn" onclick="logout()" style="display:none;" class="btn-secondary btn-sm">Logout</button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Login Page -->
+        <div id="login-page" class="page active">
+            <div class="login-container">
+                <h2>Welcome to AIonEKS Platform</h2>
+                <p>Configure and deploy AI/ML workloads on Amazon EKS</p>
+                
+                <div class="mode-selector">
+                    <h3>Select Your Mode</h3>
+                    <div class="mode-cards">
+                        <div class="mode-card" onclick="selectMode('beginner')">
+                            <h4>Beginner Mode</h4>
+                            <p>One-click templates, guided workflows, smart defaults</p>
+                            <button class="btn-primary">Start as Beginner</button>
+                        </div>
+                        <div class="mode-card" onclick="selectMode('expert')">
+                            <h4>Expert Mode</h4>
+                            <p>Full control, advanced configuration, direct Terraform access</p>
+                            <button class="btn-primary">Start as Expert</button>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="login-form" class="login-form" style="display:none;">
+                    <h3>Login with AWS Credentials</h3>
+                    <div class="form-group">
+                        <label>Access Key ID *</label>
+                        <input type="text" id="access-key" required placeholder="AKIAIOSFODNN7EXAMPLE">
+                    </div>
+                    <div class="form-group">
+                        <label>Secret Access Key *</label>
+                        <input type="password" id="secret-key" required placeholder="wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY">
+                    </div>
+                    <div class="form-group">
+                        <label>Session Token (Optional)</label>
+                        <input type="text" id="session-token" placeholder="Leave empty if not using temporary credentials">
+                    </div>
+                    <button type="submit" class="btn-primary btn-block">Login</button>
+                    <div id="login-error" class="error-message"></div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Dashboard Page -->
+        <div id="dashboard-page" class="page">
+            <div class="container">
+                <h2>Dashboard</h2>
+                <div class="stats-grid">
+                    <div class="stat-card clickable" onclick="showPage('clusters')">
+                        <h3 id="clusters-count">0</h3>
+                        <p>Active Clusters</p>
+                        <span class="stat-link">View Clusters →</span>
+                    </div>
+                    <div class="stat-card clickable" onclick="showBlueprintsModal()">
+                        <h3 id="blueprints-count">0</h3>
+                        <p>Available Blueprints</p>
+                        <span class="stat-link">Browse Blueprints →</span>
+                    </div>
+                    <div class="stat-card clickable" onclick="showPage('deploy')">
+                        <h3 id="deployments-count">0</h3>
+                        <p>Deployments</p>
+                        <span class="stat-link">Deploy Cluster →</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Blueprints Modal -->
+        <div id="blueprints-modal" class="modal" style="display:none;" onclick="if(event.target.id === 'blueprints-modal') closeBlueprintsModal()">
+            <div class="modal-content" onclick="event.stopPropagation()">
+                <div class="modal-header">
+                    <h3>Available Blueprints</h3>
+                    <button class="modal-close" onclick="closeBlueprintsModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div id="blueprints-modal-list" class="blueprints-list">
+                        <p>Loading blueprints...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Deploy Page - Multi-Step Wizard -->
+        <div id="deploy-page" class="page">
+            <div class="wizard-container">
+                <!-- Left Navigation Pane -->
+                <div class="wizard-sidebar">
+                    <div class="sidebar-header">
+                        <h3 id="sidebar-cluster-name">CLUSTER NAME:</h3>
+                        <span class="cloud-provider">Cloud Provider: aws</span>
+                    </div>
+                    <nav class="wizard-nav">
+                        <div class="nav-item" data-step="basic" onclick="showWizardStep('basic')">
+                            <span class="nav-icon">⚙️</span>
+                            <span class="nav-label">Basic Configuration</span>
+                            <span class="nav-status" id="status-basic"></span>
+                        </div>
+                        <div class="nav-item" data-step="network" onclick="showWizardStep('network')">
+                            <span class="nav-icon">🌐</span>
+                            <span class="nav-label">Network Configuration</span>
+                            <span class="nav-status" id="status-network"></span>
+                        </div>
+                        <div class="nav-item" data-step="security" onclick="showWizardStep('security')">
+                            <span class="nav-icon">🔒</span>
+                            <span class="nav-label">Security Configuration</span>
+                            <span class="nav-status" id="status-security"></span>
+                        </div>
+                        <div class="nav-item" data-step="infrastructure" onclick="showWizardStep('infrastructure')">
+                            <span class="nav-icon">🏗️</span>
+                            <span class="nav-label">Infrastructure Components</span>
+                            <span class="nav-status" id="status-infrastructure"></span>
+                        </div>
+                        <div class="nav-item" data-step="ml-workloads" onclick="showWizardStep('ml-workloads')">
+                            <span class="nav-icon">🤖</span>
+                            <span class="nav-label">ML Workloads</span>
+                            <span class="nav-status" id="status-ml-workloads"></span>
+                        </div>
+                        <div class="nav-item" data-step="advanced" onclick="showWizardStep('advanced')">
+                            <span class="nav-icon">⚡</span>
+                            <span class="nav-label">Advanced Configuration</span>
+                            <span class="nav-status" id="status-advanced"></span>
+                        </div>
+                        <div class="nav-item" data-step="review" onclick="showWizardStep('review')">
+                            <span class="nav-icon">📋</span>
+                            <span class="nav-label">Review & Deploy</span>
+                            <span class="nav-status" id="status-review"></span>
+                        </div>
+                    </nav>
+                </div>
+
+                <!-- Main Content Area -->
+                <div class="wizard-content">
+                    <div class="content-header">
+                        <h2 id="step-title">Basic Configuration</h2>
+                        <div id="mode-indicator" class="mode-badge"></div>
+                    </div>
+
+                    <div class="content-body">
+                        <!-- Template/Blueprint Selection (shown first) -->
+                        <div id="selection-view" class="wizard-view active">
+                            <div id="beginner-selection" style="display:none;">
+                                <h3>One-Click Templates</h3>
+                                <div id="template-gallery" class="template-gallery"></div>
+                            </div>
+                            <div id="expert-selection" style="display:none;">
+                                <h3>Select Blueprint</h3>
+                                <div id="blueprint-list" class="blueprint-list"></div>
+                            </div>
+                        </div>
+
+                        <!-- Configuration Steps -->
+                        <div id="config-view" class="wizard-view">
+                            <!-- Step 1: Basic Configuration -->
+                            <div id="step-basic" class="wizard-step">
+                                <form id="form-basic" class="config-form">
+                                    <div class="form-section">
+                                        <div class="form-group">
+                                            <label>Cluster Name *</label>
+                                            <input type="text" id="config-cluster_name" required placeholder="my-ai-cluster" onblur="this.value = this.value.trim()">
+                                            <span class="field-required">Required</span>
+                                            <small>Only alphanumeric characters, hyphens, and underscores allowed</small>
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Region *</label>
+                                            <select id="config-region" required>
+                                                <option value="us-west-2">us-west-2 (Oregon)</option>
+                                                <option value="us-east-1">us-east-1 (N. Virginia)</option>
+                                                <option value="eu-west-1">eu-west-1 (Ireland)</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label>EKS Cluster Version *</label>
+                                            <select id="config-eks_cluster_version" required>
+                                                <option value="1.33">1.33</option>
+                                                <option value="1.32">1.32</option>
+                                                <option value="1.31">1.31</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- Step 2: Network Configuration -->
+                            <div id="step-network" class="wizard-step" style="display:none;">
+                                <form id="form-network" class="config-form">
+                                    <div class="form-section">
+                                        <div class="form-group">
+                                            <label>VPC CIDR</label>
+                                            <input type="text" id="config-vpc_cidr" value="10.1.0.0" placeholder="10.1.0.0">
+                                            <small>Recommended: /21 for 2 AZs, /20 for 3 AZs</small>
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Availability Zones Count</label>
+                                            <select id="config-availability_zones_count">
+                                                <option value="2">2 AZs</option>
+                                                <option value="3">3 AZs</option>
+                                                <option value="4">4 AZs</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Single NAT Gateway</label>
+                                            <select id="config-single_nat_gateway">
+                                                <option value="true">Yes (Cost-effective for dev/test)</option>
+                                                <option value="false">No (One per AZ for production)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- Step 3: Security Configuration -->
+                            <div id="step-security" class="wizard-step" style="display:none;">
+                                <form id="form-security" class="config-form">
+                                    <div class="form-section">
+                                        <h4>Resource Tags (SCP Compliance)</h4>
+                                        <p class="section-description">Configure tags that will be applied to all AWS resources. The <strong>project</strong> and <strong>owner</strong> tags are required by your AWS SCP.</p>
+                                        
+                                        <!-- Tag Manager -->
+                                        <div class="tag-manager">
+                                            <div class="tag-list" id="tag-list">
+                                                <!-- Tags will be dynamically added here -->
+                                            </div>
+                                            
+                                            <!-- Add Tag Form -->
+                                            <div class="tag-add-form">
+                                                <div class="tag-input-group">
+                                                    <input type="text" id="tag-key-input" placeholder="Tag key (e.g., project)" class="tag-key-input">
+                                                    <input type="text" id="tag-value-input" placeholder="Tag value" class="tag-value-input">
+                                                    <button type="button" onclick="addTag()" class="btn-primary btn-sm">Add Tag</button>
+                                                </div>
+                                                <div class="tag-presets">
+                                                    <span class="tag-presets-label">Quick add required tags:</span>
+                                                    <button type="button" onclick="addPresetTag('project', '')" class="tag-preset-btn">+ Project</button>
+                                                    <button type="button" onclick="addPresetTag('owner', '')" class="tag-preset-btn">+ Owner</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="form-section">
+                                        <h4>Security Settings</h4>
+                                        <div class="form-group">
+                                            <label>Create Security Group</label>
+                                            <select id="config-create_security_group">
+                                                <option value="true">Yes (Auto-create)</option>
+                                                <option value="false">No (Use existing)</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group" id="security-group-ids-group" style="display:none;">
+                                            <label>Security Group IDs *</label>
+                                            <input type="text" id="config-security_group_ids" placeholder="sg-xxxxxxxxx">
+                                            <span class="field-required">Required</span>
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Configure Key Pair</label>
+                                            <select id="config-configure_key_pair">
+                                                <option value="true">Yes</option>
+                                                <option value="false">No</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group" id="key-pair-group" style="display:none;">
+                                            <label>Key Pair Name *</label>
+                                            <input type="text" id="config-key_pair_name" placeholder="my-key-pair">
+                                            <span class="field-required">Required</span>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- Step 4: Infrastructure Components -->
+                            <div id="step-infrastructure" class="wizard-step" style="display:none;">
+                                <form id="form-infrastructure" class="config-form">
+                                    <div class="form-section">
+                                        <h4>Enable Components</h4>
+                                        <div class="checkbox-group">
+                                            <label class="checkbox-label">
+                                                <input type="checkbox" id="config-enable_jupyterhub" checked>
+                                                <span>JupyterHub (Notebook environment)</span>
+                                            </label>
+                                            <label class="checkbox-label">
+                                                <input type="checkbox" id="config-enable_mlflow_tracking">
+                                                <span>MLflow (Model registry & tracking)</span>
+                                            </label>
+                                            <label class="checkbox-label">
+                                                <input type="checkbox" id="config-enable_kuberay_operator" checked>
+                                                <span>KubeRay Operator (Distributed computing)</span>
+                                            </label>
+                                            <label class="checkbox-label">
+                                                <input type="checkbox" id="config-enable_argo_workflows">
+                                                <span>Argo Workflows (Workflow orchestration)</span>
+                                            </label>
+                                            <label class="checkbox-label">
+                                                <input type="checkbox" id="config-enable_ai_ml_observability_stack">
+                                                <span>AI/ML Observability Stack</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- Step 5: ML Workloads -->
+                            <div id="step-ml-workloads" class="wizard-step" style="display:none;">
+                                <form id="form-ml-workloads" class="config-form">
+                                    <div class="form-section">
+                                        <div class="form-group">
+                                            <label>Workload Type</label>
+                                            <select id="config-workload_type">
+                                                <option value="inference">Inference Only</option>
+                                                <option value="training">Training Only</option>
+                                                <option value="both">Both Training & Inference</option>
+                                            </select>
+                                        </div>
+                                        <div id="inference-config" style="display:none;">
+                                            <h4>Inference Configuration</h4>
+                                            <div class="form-group">
+                                                <label>Framework</label>
+                                                <select id="config-inference_framework">
+                                                    <option value="vllm">vLLM</option>
+                                                    <option value="ray-serve">Ray Serve</option>
+                                                    <option value="triton">NVIDIA Triton</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div id="training-config" style="display:none;">
+                                            <h4>Training Configuration</h4>
+                                            <div class="form-group">
+                                                <label>Training Framework</label>
+                                                <select id="config-training_framework">
+                                                    <option value="ray-train">Ray Train</option>
+                                                    <option value="kubeflow">Kubeflow</option>
+                                                    <option value="slurm">Slinky Slurm</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- Step 6: Advanced Configuration -->
+                            <div id="step-advanced" class="wizard-step" style="display:none;">
+                                <form id="form-advanced" class="config-form">
+                                    <div class="form-section">
+                                        <div class="form-group">
+                                            <label>Enable Karpenter</label>
+                                            <select id="config-enable_karpenter">
+                                                <option value="true">Yes (Auto-scaling)</option>
+                                                <option value="false">No</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Enable Prometheus Monitoring</label>
+                                            <select id="config-enable_kube_prometheus_stack">
+                                                <option value="true">Yes</option>
+                                                <option value="false">No</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Enable S3 Model Storage</label>
+                                            <select id="config-enable_s3_models_storage">
+                                                <option value="true">Yes</option>
+                                                <option value="false">No</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <!-- Step 7: Review & Deploy -->
+                            <div id="step-review" class="wizard-step" style="display:none;">
+                                <div class="review-section">
+                                    <h3>Configuration Summary</h3>
+                                    <div id="review-summary" class="review-summary"></div>
+                                    <div class="form-actions">
+                                        <button type="button" onclick="showWizardStep('advanced')" class="btn-secondary">Back</button>
+                                        <button type="button" onclick="showTerraformPreviewAndTab()" class="btn-secondary">Preview Terraform</button>
+                                        <button type="button" onclick="deployCluster()" class="btn-primary">Deploy Cluster</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Panel: Configuration Guidance -->
+                <div class="wizard-guidance">
+                    <div class="guidance-tabs">
+                        <button class="tab-btn active" onclick="showGuidanceTab('guidance')">Configuration Guidance</button>
+                        <button class="tab-btn" onclick="showGuidanceTab('preview')">TF File Preview</button>
+                    </div>
+                    <div class="guidance-content">
+                        <div id="guidance-tab" class="guidance-tab active">
+                            <h4 id="guidance-title">Cluster Name</h4>
+                            <p id="guidance-text">Specify the cluster naming convention. The cluster name will be used to identify your EKS cluster and associated resources.</p>
+                            <div id="guidance-details"></div>
+                        </div>
+                        <div id="preview-tab" class="guidance-tab" style="display:none;">
+                            <pre id="terraform-preview-content" class="terraform-preview-content"></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Clusters Page -->
+        <div id="clusters-page" class="page">
+            <div class="container">
+                <div class="page-header">
+                    <h2>My Clusters</h2>
+                    <button onclick="loadClusters()" class="btn-secondary btn-sm">Refresh</button>
+                </div>
+                <div id="clusters-list" class="clusters-list">
+                    <!-- Clusters will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

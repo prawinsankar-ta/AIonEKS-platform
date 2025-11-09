@@ -1,0 +1,41 @@
+{
+  "metadata": {
+    "id": "llm-training-workspace",
+    "name": "LLM Training Workspace",
+    "description": "Complete workspace for LLM training with JupyterHub, MLflow, and Ray",
+    "type": "full_stack",
+    "category": "one-click",
+    "tags": ["training", "jupyterhub", "mlflow", "ray", "one-click", "beginner"],
+    "version": "1.0.0"
+  },
+  "parameters": [
+    {
+      "name": "cluster_name",
+      "type": "string",
+      "description": "Name of the EKS cluster",
+      "required": true,
+      "ui_label": "Cluster Name",
+      "ui_group": "Basic Configuration"
+    },
+    {
+      "name": "region",
+      "type": "string",
+      "description": "AWS region",
+      "default": "us-west-2",
+      "ui_label": "Region",
+      "ui_group": "Basic Configuration"
+    }
+  ],
+  "dependencies": [],
+  "terraform_path": "../ai-on-eks/infra/base/terraform",
+  "one_click_template": true,
+  "beginner_friendly": true,
+  "smart_defaults": {
+    "enable_jupyterhub": true,
+    "enable_mlflow_tracking": true,
+    "enable_kuberay_operator": true,
+    "enable_argo_workflows": true,
+    "enable_ai_ml_observability_stack": true
+  }
+}
+

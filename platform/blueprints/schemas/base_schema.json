@@ -1,0 +1,61 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "description": {"type": "string"},
+        "type": {"type": "string", "enum": ["infrastructure", "inference", "training", "notebook", "full_stack"]},
+        "category": {"type": "string"},
+        "tags": {"type": "array", "items": {"type": "string"}},
+        "version": {"type": "string"},
+        "author": {"type": "string"},
+        "documentation_url": {"type": "string"}
+      },
+      "required": ["id", "name", "description", "type"]
+    },
+    "parameters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string"},
+          "type": {"type": "string", "enum": ["string", "number", "boolean", "list", "map"]},
+          "description": {"type": "string"},
+          "default": {},
+          "required": {"type": "boolean"},
+          "sensitive": {"type": "boolean"},
+          "validation": {"type": "object"},
+          "ui_label": {"type": "string"},
+          "ui_hint": {"type": "string"},
+          "ui_group": {"type": "string"},
+          "beginner_hidden": {"type": "boolean"}
+        },
+        "required": ["name", "type", "description"]
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "blueprint_id": {"type": "string"},
+          "required": {"type": "boolean"},
+          "description": {"type": "string"}
+        },
+        "required": ["blueprint_id"]
+      }
+    },
+    "terraform_path": {"type": "string"},
+    "install_script_path": {"type": "string"},
+    "example_config_path": {"type": "string"},
+    "one_click_template": {"type": "boolean"},
+    "beginner_friendly": {"type": "boolean"},
+    "smart_defaults": {"type": "object"}
+  },
+  "required": ["metadata", "terraform_path"]
+}
+
